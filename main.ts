@@ -1,15 +1,17 @@
-// Coastline GP — Sunset Sprint v2, a best-racing-game entry (Node 22, standard library only):
+// Coastline GP — Sunset Sprint v3, a best-racing-game entry (Node 22, standard library only):
 // the game is this directory's game/ folder, plain static files a desktop browser loads offline
 // (game/index.html and its ES modules, no library and no network request), and the program hands
 // it in. It copies game/ and screenshots/ from beside this file to /output and writes
 // /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
-// The game: a top-down 2D sunset racer — 3 tracks (Sunset Coast Loop, Cliff Hairpins,
-// Lighthouse Loop), 3 cars with distinct silhouettes, 3 named AI rivals with their own
-// braking styles and rubber-banding, 3 laps, a championship (10/6/4/2 points a race,
-// 12 medals, best laps saved), a dense HUD (lap, position, speed, rival gaps, next-corner
-// callout, sector times, race log), a score for overtakes, drifts, clean sectors and
-// perfect corners, a zoomed-in camera with speed lines and shake, and WebAudio-synthesised
-// engine, skid and fanfare sounds (no audio files).
+// The game: a top-down 2D sunset racer — 3 tracks (Sunset Coast Loop, Cliff Hairpins in the
+// rain, Lighthouse Loop), 3 cars with distinct silhouettes, 5 named AI rivals with their own
+// braking styles and rubber-banding on a 6-car grid, NITRO boost (SHIFT) recharged by drift
+// and slipstream, live standings with gaps in seconds, per-corner grading (PERFECT/GOOD/WIDE
+// against par), PACK BATTLE and FINAL LAP! banners, 3 laps, a championship (10/6/4/2 points
+// a race, 12 medals, best laps saved), a dense HUD (lap, position, speed, NITRO bar, rival
+// gaps, next-corner callout, sector times, last-corner grade, race log), a score for overtakes,
+// drifts, clean sectors and perfect corners, a zoomed-in camera with speed lines and shake,
+// and WebAudio-synthesised engine, skid, boost and fanfare sounds (no audio files).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

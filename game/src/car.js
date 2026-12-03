@@ -49,6 +49,7 @@ export function makeCar(def, x, y, angle) {
     lapStart: 0, lastLap: 0, bestLap: 0, lapTimes: [],
     passedMid: false, raceTime: 0,
     driftTime: 0, slipstream: 0, // seconds spent drifting / tucked behind a rival
+    nitro: 100, boosting: false, topSpeedMul: 1, // NITRO: 0-100 charge, spent on boost
   };
 }
 
@@ -61,13 +62,17 @@ export function cornerTargetSpeed(track, idx, lookAhead = 35) {
   return Math.min(430, 150 + radius * 0.55);
 }
 
-// One physics step. input: {up, down, left, right, handbrake}. dt in seconds.
+// One physics step. input: {up, down, left, right, handbrake, boost}. dt in seconds.
+// boost is a NITRO burst: +18% top speed while held, paid from car.nitro.
+// A wet (rain) track bites less: steering grip and acceleration both drop a
+// little, so the rain race is slower and looser than the dry ones.
 export function stepCar(car, input, track, dt) {
   const d = car.def;
+  const wet = track.def && track.def.rain ? 0.9 : 1;
   const steerInput = (input.left ? -1 : 0) + (input.right ? 1 : 0);
   const speedAbs = Math.abs(car.speed);
   const gripFactor = 1 / (1 + speedAbs / 320);
-  const steerRate = d.grip * gripFactor * (car.speed < 0 ? -1 : 1);
+  const steerRate = d.grip * gripFactor * wet * (car.speed < 0 ? -1 : 1);
   car.angle += steerInput * steerRate * dt * (car.speed >= 0 ? 1 : -1) * (1 - (input.handbrake ? 0.35 : 0));
   if (input.handbrake && speedAbs > 120) {
     car.drifting = true;
@@ -77,14 +82,17 @@ export function stepCar(car, input, track, dt) {
     car.drifting = false;
   }
   if (car.drifting) car.driftTime += dt;
-  if (input.up) car.speed += d.accel * dt * (car.speed < 0 ? 2.2 : 1);
+  if (input.up) car.speed += d.accel * wet * dt * (car.speed < 0 ? 2.2 : 1);
   if (input.down) {
     if (car.speed > 20) car.speed -= d.brake * dt;
     else car.speed -= d.accel * 0.45 * dt; // reverse
   }
   if (!input.up && !input.down) car.speed -= car.speed * 0.35 * dt; // coast drag
   car.speed -= car.speed * 0.12 * dt; // rolling drag
-  if (car.speed > d.topSpeed) car.speed = d.topSpeed;
+  // NITRO burst: the caller sets topSpeedMul to 1.18 while boosting, so the
+  // cap rises with it; the charge itself is spent by the caller (game/ai).
+  const topCap = d.topSpeed * (car.topSpeedMul || 1) * (wet < 1 ? 0.98 : 1);
+  if (car.speed > topCap) car.speed = topCap;
   if (car.speed < -140) car.speed = -140;
 
   car.x += Math.cos(car.angle) * car.speed * dt;
@@ -102,6 +110,7 @@ export function stepCar(car, input, track, dt) {
   const lateralSlip = Math.abs(steerInput) * speedAbs;
   car.skid = (car.drifting || lateralSlip > 900) ? Math.min(1, car.skid + dt * 4) : Math.max(0, car.skid - dt * 2);
   car.progress = track.samples[car.sample].dist;
+  car.nitro = Math.max(0, Math.min(100, car.nitro)); // charge is clamped by its users
 }
 
 // Lap bookkeeping: call after stepCar. Returns 'lap' | 'finish' | null.
@@ -151,4 +160,7 @@ export function resetCarToTrack(car, track, sampleIdx, lateral) {
   car.bestLap = 0;
   car.driftTime = 0;
   car.slipstream = 0;
+  car.nitro = 100;
+  car.boosting = false;
+  car.topSpeedMul = 1;
 }

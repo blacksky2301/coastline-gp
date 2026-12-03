@@ -35,6 +35,11 @@ export function makeJuice(callbacks) {
       callbacks.onLog(`PERFECT ${cornerName} (+${SCORE.PERFECT_CORNER})`);
       callbacks.onScore(this.score);
     },
+    // NITRO: no points, just the shout — the boost itself is the reward.
+    noteNitro() {
+      callbacks.onEvent('NITRO!', 'BOOST +18% TOP SPEED · DRIFT & SLIPSTREAM TO RECHARGE');
+      callbacks.onLog('NITRO fired');
+    },
     noteLap(final) {
       callbacks.onEvent(final ? 'FINAL LAP!' : '', '');
     },

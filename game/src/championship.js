@@ -49,13 +49,13 @@ export function makeChampionship() {
   const champ = {
     active: false,
     raceIndex: 0, // 0..2, one race per track in TRACKS order
-    points: { You: 0, Mara: 0, Juno: 0, Kip: 0 },
+    points: { You: 0, Mara: 0, Juno: 0, Kip: 0, Rex: 0, Ivy: 0 },
     medals: loadMedals(),
     raceResults: [], // [{track, order: [names]}]
     start() {
       this.active = true;
       this.raceIndex = 0;
-      this.points = { You: 0, Mara: 0, Juno: 0, Kip: 0 };
+      this.points = { You: 0, Mara: 0, Juno: 0, Kip: 0, Rex: 0, Ivy: 0 };
       this.raceResults = [];
     },
     // After a race: award points by finish order, remember the race.

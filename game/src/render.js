@@ -66,6 +66,7 @@ export function makeRenderer(canvas) {
       if (state.phase === 'countdown' || state.phase === 'racing' || state.phase === 'finished') {
         this.drawSpeedLines(player, W, H);
       }
+      if (track.def.rain) this.drawRain(W, H, state.timeSec);
       if (state.juice) state.juice.draw(ctx, W, H);
       this.drawMinimap(state);
     },
@@ -133,6 +134,13 @@ export function makeRenderer(canvas) {
       this.strokePath(s, TRACK_HALF_WIDTH + 4, pal.kerb);
       this.strokePath(s, TRACK_HALF_WIDTH, pal.asphalt);
       this.strokePath(s, TRACK_HALF_WIDTH - 6, pal.asphalt2);
+      // Wet road (rain track): a pale reflective sheen down the asphalt.
+      if (track.def.rain) {
+        ctx.save();
+        ctx.globalAlpha = 0.12;
+        this.strokePath(s, TRACK_HALF_WIDTH - 14, '#bcd8ff');
+        ctx.restore();
+      }
       // Edge lines.
       this.strokePath(s, TRACK_HALF_WIDTH - 2, '#f5f5f5', 2);
       // Centre dashes.
@@ -283,6 +291,18 @@ export function makeRenderer(canvas) {
       // Headlights.
       ctx.fillStyle = '#fff8c0';
       ctx.beginPath(); ctx.arc(23, -6, 2.5, 0, Math.PI * 2); ctx.arc(23, 6, 2.5, 0, Math.PI * 2); ctx.fill();
+      // NITRO flame: a blue-orange jet from the exhaust while boosting.
+      if (car.boosting) {
+        const fl = 14 + Math.random() * 12;
+        ctx.fillStyle = '#3fa7ff';
+        ctx.beginPath();
+        ctx.moveTo(-26, -5); ctx.lineTo(-26 - fl, 0); ctx.lineTo(-26, 5);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff9f1c';
+        ctx.beginPath();
+        ctx.moveTo(-26, -3); ctx.lineTo(-26 - fl * 0.6, 0); ctx.lineTo(-26, 3);
+        ctx.closePath(); ctx.fill();
+      }
       ctx.restore();
       // Name tag above rivals.
       if (car.name) {
@@ -305,6 +325,21 @@ export function makeRenderer(canvas) {
         ctx.beginPath(); ctx.arc(car.x - Math.cos(car.angle) * 20, car.y - Math.sin(car.angle) * 20, 12 + Math.random() * 8, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+    },
+    drawRain(W, H, time) {
+      // Diagonal rain streaks, falling fast and wrapping around the frame.
+      ctx.save();
+      ctx.strokeStyle = 'rgba(200,220,255,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 90; i++) {
+        const x = ((i * 137.5 + time * 60) % (W + 40)) - 20;
+        const y = ((i * 89.3 + time * 900) % (H + 40)) - 20;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 7, y + 22);
+      }
+      ctx.stroke();
+      ctx.restore();
     },
     drawVignette(W, H, pal) {
       // Warm sunset vignette: golden at the top, darkened corners.

@@ -37,8 +37,9 @@ export const TRACKS = [
   {
     id: 'cliff-hairpins',
     name: 'Cliff Hairpins',
-    blurb: 'Slow, twisty, brake early or eat the wall',
+    blurb: 'Slow, twisty, brake early or eat the wall · RAIN',
     laps: 3,
+    rain: true, // the wet race: rain streaks, a slick reflective road, less grip
     palette: {
       grassA: '#55703f', grassB: '#46603a', sand: '#c9a06a', sea: '#1e4e66',
       seaDeep: '#153c50', asphalt: '#33363e', asphalt2: '#3d414c',

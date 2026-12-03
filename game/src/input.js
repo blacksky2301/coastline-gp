@@ -5,7 +5,7 @@
 export function makeInput() {
   const keys = {};
   const input = {
-    up: false, down: false, left: false, right: false, handbrake: false,
+    up: false, down: false, left: false, right: false, handbrake: false, boost: false,
     pressed: {}, // edge-triggered keys, consumed by the game loop
     onKeyDown: null, onKeyUp: null,
     attach() {
@@ -32,6 +32,7 @@ export function makeInput() {
       this.left = !!(keys['arrowleft'] || keys['a']);
       this.right = !!(keys['arrowright'] || keys['d']);
       this.handbrake = !!keys[' '];
+      this.boost = !!(keys['shift']); // either Shift key: NITRO
     },
     consume(key) {
       if (this.pressed[key]) { delete this.pressed[key]; return true; }

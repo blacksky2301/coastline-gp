@@ -18,7 +18,7 @@ export function formatTime(ms) {
 }
 
 const $ = (id) => document.getElementById(id);
-const ORDINALS = ['1st', '2nd', '3rd', '4th'];
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 
 export function makeHud() {
   const hud = {
@@ -50,9 +50,24 @@ export function makeHud() {
       const pos = order.indexOf(player) + 1;
       // Top-left: lap, track, score, medals.
       $('lapValue').textContent = Math.min(player.lap, track.laps);
-      $('trackName').textContent = player.offTrack ? `${state.trackDef.name} — OFF TRACK!` : state.trackDef.name;
+      const trackLabel = state.trackDef.name + (state.trackDef.rain ? ' — RAIN' : '');
+      $('trackName').textContent = player.offTrack ? `${trackLabel} — OFF TRACK!` : trackLabel;
       $('scoreValue').textContent = state.score.toLocaleString('en-US');
       $('medalValue').textContent = `${state.champ.medals.length}/12`;
+      // LIVE STANDINGS (top-left, under the lap panel): the whole field,
+      // every car with its gap to the leader in seconds — LEADER on top,
+      // the player row in gold. The rubber-banding keeps the field within
+      // a second or two, so the board always reads like a real fight.
+      const leader = order[0];
+      $('standRows').innerHTML = order.map((car, i) => {
+        const gap = i === 0 ? 'LEADER' : `+${gapSeconds(car, leader, track).toFixed(1)}s`;
+        const cls = car === player ? ' class="you"' : '';
+        const name = car === player ? 'YOU' : car.name.toUpperCase();
+        return `<div class="row"${cls}><span>P${i + 1} <i style="background:${car.def.color}"></i>${name}</span><b>${gap}</b></div>`;
+      }).join('');
+      // PACK BATTLE banner: the top 3 within 1.0 s — a live fight, not a
+      // one-off event, so it is its own element under the position panel.
+      $('packBanner').style.display = state.packBattle ? 'block' : 'none';
       // Top-centre: position, huge, and the gap to the car ahead.
       $('posValue').textContent = ORDINALS[pos - 1] || `${pos}th`;
       const ahead = pos > 1 ? order[pos - 2] : null;
@@ -63,6 +78,11 @@ export function makeHud() {
       const kmh = Math.round(Math.abs(player.speed) * PX_TO_KMH);
       $('speedValue').textContent = kmh;
       $('speedFill').style.width = `${Math.min(100, (Math.abs(player.speed) / player.def.topSpeed) * 100)}%`;
+      // NITRO bar: the charge, and the shout while a burst is live.
+      $('nitroFill').style.width = `${Math.round(player.nitro)}%`;
+      $('nitroLabel').textContent = player.boosting ? 'NITRO!' : 'NITRO — SHIFT';
+      $('nitroLabel').style.color = player.boosting ? '#ff9f1c' : '';
+      $('nitroBar').style.boxShadow = player.boosting ? '0 0 10px rgba(255,159,28,.9)' : '';
       $('timeValue').textContent = formatTime(state.raceClock);
       $('bestValue').textContent = formatTime(player.bestLap);
       $('lastValue').textContent = formatTime(player.lastLap);
@@ -98,8 +118,17 @@ export function makeHud() {
         const cls = t && best && t <= best ? 'best' : '';
         return `<span class="${cls}">${name} ${t ? formatTime(t) : '--:--.--'}</span>`;
       }).join(' ');
+      // Last corner, graded at the apex: name, grade, delta against par,
+      // and the clean-corner / pass tallies for the race so far.
+      const lc = state.lastCorner;
+      $('lastCorner').textContent = lc
+        ? `${lc.name} — ${lc.grade} ${lc.delta >= 0 ? '+' : ''}${lc.delta.toFixed(2)}s`
+        : '—';
+      $('lastCorner').style.color = lc && lc.grade === 'PERFECT' ? '#37d67a' : lc && lc.grade === 'WIDE' ? '#ff5347' : '#ffd23f';
+      $('cornerStats').textContent = `CLEAN ${state.cleanCorners}/${state.cornersDone} · PASSES ${state.passes}`;
       // Slipstream tag: on when tucked behind a rival.
-      $('slipTag').style.visibility = player.slipstream > 1.5 ? 'visible' : 'hidden';
+      $('slipTag').textContent = 'SLIPSTREAM! +8%';
+      $('slipTag').style.visibility = player.slipstream > 1.0 ? 'visible' : 'hidden';
       // Championship badge on the top bar.
       $('champBadge').textContent = state.champ.active
         ? `CHAMPIONSHIP RACE ${Math.min(state.champ.raceIndex + 1, 3)}/3`

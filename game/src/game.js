@@ -4,7 +4,7 @@
 
 import { buildTrack, TRACKS, lateralOffset, nextCorner, totalProgress } from './tracks.js';
 import { CARS, makeCar, stepCar, checkLap, resetCarToTrack, PX_TO_KMH, cornerTargetSpeed, carStats } from './car.js';
-import { AI_DEFS, makeRivals, stepRival, racePosition } from './ai.js';
+import { AI_DEFS, makeRivals, stepRival, racePosition, gapSeconds } from './ai.js';
 import { makeRenderer } from './render.js';
 import { makeAudio } from './audio.js';
 import { makeInput } from './input.js';
@@ -14,7 +14,7 @@ import { makeChampionship, loadBestLaps, saveBestLap, CHAMP_POINTS } from './cha
 import { buildScenery } from './scenery.js';
 
 const $ = (id) => document.getElementById(id);
-const ORDINALS = ['1st', '2nd', '3rd', '4th'];
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -44,7 +44,12 @@ export function makeGame() {
     mode: 'single', // single | champ
     sectorIndex: 0, sectorStart: 0, sectorClean: true,
     sectorTimes: [0, 0, 0], bestSectors: [0, 0, 0],
-    prevPos: 4, offTrackEver: false, cornerDone: new Set(), bumpAt: 0,
+    prevPos: 6, offTrackEver: false, cornerDone: new Set(), bumpAt: 0,
+    // Corner grading (v3): entry clock per named corner, last graded corner,
+    // and the clean-corner / pass tallies the HUD's LAST CORNER block shows.
+    cornerEntries: new Map(), lastCorner: null, cleanCorners: 0, cornersDone: 0,
+    passes: 0, wasBoosting: false, packBattle: false, lastNitroAt: 0,
+    pendingPass: null, // a gained place, confirmed only once the car behind is 0.25 s back
     hud, champ,
     init() {
       this.renderer = renderer;
@@ -144,7 +149,7 @@ export function makeGame() {
       // Stagger the grid: rivals ahead, player last, like a real start.
       // Offsets are in samples (~14 px each), so the whole grid fits within
       // a few car lengths of the line instead of sprawling down the track.
-      const grid = [this.cars[1], this.cars[2], this.cars[3], this.player];
+      const grid = [...this.cars.slice(1), this.player];
       grid.forEach((car, i) => {
         const back = (startSample - 3 - i * 4 + this.track.samples.length) % this.track.samples.length;
         const lateral = i % 2 === 0 ? -26 : 26;
@@ -162,6 +167,25 @@ export function makeGame() {
     // does not fire a phantom overtake on its first frame.
     syncPos() {
       this.prevPos = racePosition(this.cars).indexOf(this.player) + 1;
+    },
+    // Corner grading: the clock starts when the player enters a named
+    // corner's zone (60 m out) and stops at the apex. Par is the zone's
+    // 30 m at the corner's target speed; the delta is real time, in
+    // seconds, against that par. PERFECT is on the line and at par or
+    // better, GOOD is close and clean, anything else is WIDE.
+    gradeCorner(corner, now) {
+      const key = `${this.player.lap}:${corner.name}`;
+      const entry = this.cornerEntries.get(key);
+      const lat = Math.abs(lateralOffset(this.track, this.player.sample, this.player.x, this.player.y));
+      const par = 30 / Math.max(10, corner.targetSpeed * 0.25);
+      const actual = entry ? (now - entry.t0) / 1000 : par;
+      const delta = actual - par;
+      const grade = !this.player.offTrack && lat < 26 && delta <= 0.05 ? 'PERFECT'
+        : !this.player.offTrack && lat < 45 && delta <= 0.30 ? 'GOOD' : 'WIDE';
+      this.cornersDone += 1;
+      if (grade !== 'WIDE') this.cleanCorners += 1;
+      this.lastCorner = { name: corner.name, grade, delta };
+      return grade;
     },
     startChampionship() {
       champ.start();
@@ -196,7 +220,16 @@ export function makeGame() {
       this.sectorClean = true;
       this.offTrackEver = false;
       this.cornerDone = new Set();
-      this.prevPos = 4;
+      this.cornerEntries = new Map();
+      this.lastCorner = null;
+      this.cleanCorners = 0;
+      this.cornersDone = 0;
+      this.passes = 0;
+      this.pendingPass = null;
+      this.wasBoosting = false;
+      this.packBattle = false;
+      this.lastNitroAt = 0;
+      this.prevPos = 6;
       hud.log = [];
       $('raceLog').innerHTML = '';
       hud.event('GET READY', this.mode === 'champ' ? `CHAMPIONSHIP RACE ${champ.raceIndex + 1}/3 — ${this.trackDef.name}` : this.trackDef.name);
@@ -252,8 +285,30 @@ export function makeGame() {
       const pInput = this.shotMode || this.autoPilot
         ? this.autoInput(player, now)
         : input;
+      // NITRO (SHIFT): +18% top speed while held, paid from the charge at
+      // ~30/s. The charge comes back from drifting (+14/s) and slipstream
+      // (+20/s) — drive hard to earn the next burst.
+      const wantBoost = !!pInput.boost && player.nitro > 0 && player.speed > 60;
+      player.boosting = wantBoost;
+      if (wantBoost) {
+        player.nitro -= 30 * dt;
+        player.topSpeedMul = 1.18;
+        // The NITRO! shout and log line are throttled: a burst that
+        // flickers on and off at the speed threshold must not spam the log.
+        if (!this.wasBoosting) {
+          if (now - this.lastNitroAt > 5000) { this.juice.noteNitro(); this.lastNitroAt = now; }
+          audio.boost();
+        }
+      } else {
+        player.topSpeedMul = 1;
+        if (player.drifting) player.nitro = Math.min(100, player.nitro + 14 * dt);
+        if (slipActive) player.nitro = Math.min(100, player.nitro + 20 * dt);
+      }
+      this.wasBoosting = wantBoost;
       stepCar(player, pInput, track, dt);
-      if (slipActive) player.speed = Math.min(player.def.topSpeed * 1.04, player.speed + 16 * dt);
+      // Slipstream: +8% top speed while tucked behind a rival (not while
+      // boosting — the burst already pays more than the tow).
+      if (slipActive && !wantBoost) player.speed = Math.min(player.def.topSpeed * 1.08, player.speed + 28 * dt);
       if (player.offTrack) { this.sectorClean = false; this.offTrackEver = true; }
       // Sectors: three per lap, timed, clean ones pay points.
       const n = track.samples.length;
@@ -276,16 +331,20 @@ export function makeGame() {
           this.sectorClean = true;
         }
       }
-      // Perfect corner: through a named corner on the line, at pace.
+      // Corner grading: entering a named corner's zone starts the clock;
+      // the apex grades it against par time and line. PERFECT still pays
+      // +300; GOOD and WIDE just update the LAST CORNER readout.
       const corner = nextCorner(track, player.sample);
-      if (corner && corner.distM < 30) {
+      if (corner) {
         const key = `${player.lap}:${corner.name}`;
-        if (!this.cornerDone.has(key)) {
+        if (corner.distM <= 60 && !this.cornerEntries.has(key)) {
+          this.cornerEntries.set(key, { t0: now });
+        }
+        if (corner.distM < 30 && !this.cornerDone.has(key)) {
           this.cornerDone.add(key);
-          const lat = Math.abs(lateralOffset(track, player.sample, player.x, player.y));
-          if (lat < 26 && Math.abs(player.speed) > corner.targetSpeed * 0.8 && !player.offTrack) {
-            this.juice.notePerfectCorner(corner.name);
-          }
+          const grade = this.gradeCorner(corner, now);
+          if (grade === 'PERFECT') this.juice.notePerfectCorner(corner.name);
+          else hud.logEvent(`LAST CORNER ${corner.name} ${grade} ${this.lastCorner.delta >= 0 ? '+' : ''}${this.lastCorner.delta.toFixed(2)}s`);
         }
       }
       const ev = checkLap(player, track, now);
@@ -323,14 +382,28 @@ export function makeGame() {
       }
       // Overtake: the player gained a place. Not in the first 5 s of a
       // race: the start scramble (contact shoves, grid bunching) flips
-      // positions that are not real overtakes yet.
+      // positions that are not real overtakes yet. And a gained place only
+      // counts once the car behind is 0.25 s back — side-by-side flicker
+      // through a corner is not a pass, however often it flips.
       const order = racePosition(this.cars);
       const pos = order.indexOf(player) + 1;
-      if (pos < this.prevPos && this.raceClock > 5000) {
-        const passed = order[pos]; // the car now directly behind the player
-        if (passed) this.juice.noteOvertake(passed.name);
+      if (pos < this.prevPos && this.raceClock > 5000 && !this.pendingPass) {
+        this.pendingPass = { pos };
+      }
+      if (this.pendingPass) {
+        const behind = order[this.pendingPass.pos]; // the car now directly behind
+        if (pos > this.pendingPass.pos) this.pendingPass = null; // lost it again
+        else if (behind && gapSeconds(behind, player, track) > 0.25) {
+          this.passes += 1;
+          this.juice.noteOvertake(behind.name);
+          this.pendingPass = null;
+        }
       }
       this.prevPos = pos;
+      // PACK BATTLE: the top 3 within 1.0 s of each other — the HUD shows it.
+      const top3 = order.slice(0, 3);
+      this.packBattle = top3.length === 3 && this.raceClock > 8000 &&
+        gapSeconds(top3[2], top3[0], track) <= 1.0;
       // Engine + skid audio follow the player.
       audio.setEngine(Math.min(1, Math.abs(player.speed) / player.def.topSpeed), true);
       audio.setSkid(player.skid);
@@ -369,7 +442,10 @@ export function makeGame() {
       const tooFast = Math.abs(car.speed) > target;
       // In the drift shot, stand on the handbrake through the tight corners.
       const handbrake = this.shotMode === 'drift' && tooFast && target < 300;
-      return { up: !tooFast, down: tooFast && !handbrake, left: diff < -0.04, right: diff > 0.04, handbrake };
+      // In the overtake and final-lap shots, fire NITRO down the straight
+      // so the cover shows the boost flame and a draining NITRO bar.
+      const boost = (this.shotMode === 'overtake' || this.shotMode === 'finish') && car.nitro > 5 && !tooFast;
+      return { up: !tooFast, down: tooFast && !handbrake, left: diff < -0.04, right: diff > 0.04, handbrake, boost };
     },
     finishRace() {
       this.phase = 'finished';

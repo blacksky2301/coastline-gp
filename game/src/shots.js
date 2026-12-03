@@ -1,10 +1,10 @@
 // Deterministic screenshot states for Coastline GP, driven by ?shot=.
 // The game still renders and plays its own code; these hooks only choose
 // the starting state so each screenshot shows the game at its best:
-//   ?shot=overtake — cover: mid-race overtake, big OVERTAKE! +250, sea + palms
-//   ?shot=go       — race start at the green light, grid lined up, GO! on screen
-//   ?shot=drift    — hairpin drift, lap 3, skid marks, DRIFT +180
-//   ?shot=finish   — championship final: win + final standings + medals
+//   ?shot=overtake — cover: mid-race overtake, NITRO firing, live standings
+//   ?shot=go       — race start at the green light, 6-car grid, GO! on screen
+//   ?shot=drift    — hairpin drift in the rain on Cliff Hairpins, lap 3
+//   ?shot=finish   — final lap: P2 on the leader's bumper, PACK BATTLE, FINAL LAP!
 // An optional &seed= picks the track (1 = Sunset Coast, 2 = Cliff Hairpins,
 // 3 = Lighthouse Loop).
 
@@ -65,10 +65,14 @@ export function applyShot(game, params) {
     game.player.speed = 380;
     game.player.lastLap = 17480;
     game.player.bestLap = 16930;
+    // NITRO mid-burst: charge draining, flame on, the bar telling the story.
+    game.player.nitro = 62;
+    game.player.boosting = true;
     game.cars.slice(1).forEach((rival, i) => {
-      // Mara just passed (12 samples back), Juno the next car up the road,
-      // Kip further back — all on the same lap, no line crossing involved.
-      const ahead = i === 0 ? -12 : i === 1 ? 20 : -70;
+      // Mara just passed (6 samples back), Juno the next car up the road,
+      // Kip further back, Rex and Ivy closing in — the whole field within
+      // ~2 s, all on the same lap, no line crossing involved.
+      const ahead = [-6, 10, -18, 14, -28][i];
       resetCarToTrack(rival, game.track, (mid + ahead + game.track.samples.length) % game.track.samples.length, i % 2 ? 22 : -22);
       rival.lap = 2;
       rival.passedMid = true;
@@ -76,12 +80,17 @@ export function applyShot(game, params) {
     });
     game.score = 1250;
     game.juice.score = 1250;
+    // The corner just taken, graded — the LAST CORNER block reads live.
+    game.lastCorner = { name: 'HAIRPIN 7', grade: 'PERFECT', delta: -0.05 };
+    game.cleanCorners = 1;
+    game.cornersDone = 1;
+    game.passes = 1;
     game.syncSector();
     game.syncPos();
     game.hud.logEvent('OVERTAKE — Mara passed (+250)');
+    game.hud.logEvent('NITRO fired');
     game.hud.logEvent('PERFECT HAIRPIN 7 (+300)');
-    game.hud.logEvent('CLEAN S1 (+150)');
-    game.hud.event('OVERTAKE! +250', 'MARA PASSED · 250 PTS', 60000, true);
+    game.hud.event('OVERTAKE! +250', 'MARA PASSED · NITRO BOOST · 250 PTS', 60000, true);
   }
 
   if (shot === 'play' || shot === 'drift') {
@@ -94,9 +103,10 @@ export function applyShot(game, params) {
     game.player.lastLap = 17480;
     game.player.bestLap = 16930;
     game.cars.slice(1).forEach((rival, i) => {
-      // Rivals behind the player here, so no live overtake can steal the
-      // drift banner before the screenshot lands.
-      resetCarToTrack(rival, game.track, (mid - 40 - i * 46 + game.track.samples.length) % game.track.samples.length, i % 2 ? 22 : -22);
+      // Rivals behind the player here, close enough to read as a pack, so
+      // no live overtake can steal the drift banner before the screenshot
+      // lands.
+      resetCarToTrack(rival, game.track, (mid - 18 - i * 12 + game.track.samples.length) % game.track.samples.length, i % 2 ? 22 : -22);
       rival.lap = 2;
       rival.passedMid = true;
       rival.speed = 350 + i * 10;
@@ -106,10 +116,12 @@ export function applyShot(game, params) {
   }
 
   if (shot === 'drift') {
-    // Lap 3 through the hairpin, mid-drift: skid marks, dust, DRIFT +180.
+    // Lap 3 through the hairpin, mid-drift in the rain: skid marks, dust,
+    // rain streaks, wet road, DRIFT +180.
     game.player.lap = 3;
     game.player.drifting = true;
     game.player.skid = 1;
+    game.player.nitro = 55;
     game.score = 1480;
     game.juice.score = 1480;
     // Pre-seed a curved trail of skid marks through the corner behind the car,
@@ -128,41 +140,47 @@ export function applyShot(game, params) {
     game.player.lap = 3;
     game.player.passedMid = true;
     game.player.speed = 280;
+    game.player.lastLap = 17480;
+    game.player.bestLap = 16930;
     game.player.drifting = true;
     game.player.skid = 1;
+    // Rivals on the same lap as the player (lap 3), just behind on the
+    // road — the standings count laps, so a staged lap behind would read
+    // as a 20+ s gap for cars that are right there.
+    game.cars.slice(1).forEach((rival) => { rival.lap = 3; });
     game.hud.logEvent('DRIFT 3.2s (+180)');
-    game.hud.logEvent('PERFECT CLIFF HAIRPIN (+300)');
     game.hud.event('DRIFT +180', '3.2s DRIFT · 10 PTS/S', 60000, true);
   }
 
   if (shot === 'finish') {
-    // Championship final: the player wins race 3, final standings + medals.
-    game.mode = 'champ';
-    game.champ.active = true;
-    game.champ.raceIndex = 2;
-    game.champ.points = { You: 16, Mara: 14, Juno: 8, Kip: 4 };
-    game.champ.raceResults = [
-      { track: 'Sunset Coast Loop', order: ['You', 'Mara', 'Juno', 'Kip'] },
-      { track: 'Cliff Hairpins', order: ['Mara', 'You', 'Juno', 'Kip'] },
-    ];
+    // Final lap: lap 3 on Lighthouse Loop, player P2 right on the leader's
+    // bumper, the top 3 inside a second, NITRO charged, FINAL LAP! on
+    // screen — the last-lap fight, not the results page.
     const n = game.track.samples.length;
-    resetCarToTrack(game.player, game.track, 4, 0);
+    const mid = Math.floor(n * 0.42);
+    resetCarToTrack(game.player, game.track, mid, -14);
+    game.shotLook = 75;
     game.player.lap = 3;
     game.player.passedMid = true;
-    game.player.speed = 120;
-    game.player.lastLap = 17900;
+    game.player.speed = 380;
+    game.player.lastLap = 17480;
     game.player.bestLap = 16930;
-    game.player.finished = true;
-    game.player.finishTime = now;
+    game.player.nitro = 80;
     game.score = 2140;
     game.juice.score = 2140;
     game.cars.slice(1).forEach((rival, i) => {
-      resetCarToTrack(rival, game.track, (n - 120 - i * 90) % n, i % 2 ? 20 : -20);
+      // Mara 6 samples ahead (~0.4 s), Juno 8 back, Kip 18 back, Rex 26
+      // back, Ivy 34 back — the top 3 inside a second, a PACK BATTLE.
+      const ahead = [6, -8, -18, -26, -34][i];
+      resetCarToTrack(rival, game.track, (mid + ahead + n) % n, i % 2 ? 22 : -22);
       rival.lap = 3;
       rival.passedMid = true;
-      rival.speed = 300;
-      rival.finished = false;
+      rival.speed = 360 + i * 5;
     });
-    game.finishRace();
+    game.syncSector();
+    game.syncPos();
+    game.hud.logEvent('OVERTAKE — Juno passed (+250)');
+    game.hud.logEvent('NITRO fired');
+    game.hud.event('FINAL LAP!', 'LIGHTHOUSE LOOP · TITLE ON THE LINE', 60000, true);
   }
 }

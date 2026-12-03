@@ -58,6 +58,12 @@ export function makeAudio() {
     countdown(final) {
       this.beep(final ? 880 : 440, final ? 0.5 : 0.18, 0, 'square', 0.15);
     },
+    // NITRO whoosh: a rising sweep as the boost kicks in.
+    boost() {
+      this.beep(220, 0.12, 0, 'sawtooth', 0.12);
+      this.beep(440, 0.16, 0.08, 'sawtooth', 0.12);
+      this.beep(660, 0.22, 0.16, 'sawtooth', 0.1);
+    },
     lapJingle() { this.beep(660, 0.12); this.beep(880, 0.2, 0.12); },
     finishFanfare() {
       [523, 659, 784, 1047].forEach((f, i) => this.beep(f, 0.28, i * 0.14, 'triangle', 0.2));
