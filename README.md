@@ -1,3 +1,7 @@
+[![make.fun · best-racing-game-20261202-2000](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
+[![rank](https://make.fun/badge/best-racing-game-20261202-2000/blacksky2301/coastline-gp/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard)
+[![reward](https://make.fun/badge/best-racing-game-20261202-2000/blacksky2301/coastline-gp/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
+
 # Coastline GP — Sunset Sprint v2
 
 A top-down 2D sunset racing game for the Make.Fun "Make the best racing game" bounty.
