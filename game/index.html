@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coastline GP — Sunset Sprint</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b2a; font-family: "Trebuchet MS", Verdana, sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
+  .panel { position: absolute; background: rgba(8, 18, 32, .78); border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 8px 14px; }
+  .panel .label { font-size: 11px; letter-spacing: 2px; opacity: .75; font-weight: bold; }
+  /* Top bar */
+  #lapPanel { top: 12px; left: 12px; font-size: 22px; font-weight: bold; letter-spacing: 1px; line-height: 1.25; }
+  #lapPanel small { display: block; font-size: 13px; font-weight: normal; opacity: .85; }
+  #lapPanel .scoreLine { font-size: 17px; color: #ffd23f; }
+  #lapPanel .scoreLine b { font-size: 20px; }
+  #posPanel { top: 12px; left: 50%; transform: translateX(-50%); font-size: 40px; font-weight: bold; text-align: center; line-height: 1; padding: 6px 22px; }
+  #posPanel small { display: block; font-size: 13px; font-weight: normal; letter-spacing: 1px; margin-top: 2px; }
+  #speedPanel { top: 12px; right: 12px; text-align: right; min-width: 170px; }
+  #speedValue { font-size: 62px; font-weight: bold; line-height: 1; }
+  #speedUnit { font-size: 15px; opacity: .85; }
+  #speedBar { height: 9px; background: rgba(255,255,255,.25); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+  #speedFill { height: 100%; width: 0%; background: linear-gradient(90deg, #37d67a, #ffd23f, #ff5347); }
+  #slipTag { display: block; margin-top: 5px; font-size: 15px; font-weight: bold; color: #3fa7ff; letter-spacing: 1px; visibility: hidden; }
+  #timePanel { top: 132px; right: 12px; font-size: 16px; text-align: right; line-height: 1.5; }
+  #timePanel b { font-size: 17px; }
+  /* Right panel: rival gaps, next corner, sectors */
+  #rivalPanel { top: 232px; right: 12px; width: 216px; font-size: 15px; line-height: 1.45; }
+  #rivalPanel .row { display: flex; justify-content: space-between; gap: 8px; }
+  #rivalPanel .row b { text-align: right; }
+  #nextCorner { font-size: 19px; font-weight: bold; color: #ffd23f; }
+  #cornerDist { font-size: 17px; font-weight: bold; }
+  #sectorRow { font-size: 14px; font-variant-numeric: tabular-nums; }
+  #sectorRow .best { color: #37d67a; font-weight: bold; }
+  #champBadge { display: block; margin-top: 4px; font-size: 12px; letter-spacing: 2px; color: #ffb703; font-weight: bold; }
+  /* Bottom strip: one rule, controls, content volume */
+  #bottomStrip { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; gap: 10px; align-items: center; justify-content: space-between; background: rgba(8, 18, 32, .78); border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 7px 12px; font-size: 12px; }
+  #bottomStrip .rule { font-weight: bold; color: #ffd23f; letter-spacing: .5px; white-space: nowrap; }
+  #bottomStrip .controls { opacity: .9; white-space: nowrap; }
+  #bottomStrip .content { opacity: .85; letter-spacing: 1px; white-space: nowrap; }
+  /* Race log, bottom-left above the strip */
+  #raceLog { position: absolute; left: 12px; bottom: 62px; font-size: 14px; line-height: 1.6; }
+  #raceLog div { background: rgba(8, 18, 32, .66); border-left: 3px solid #ffb703; border-radius: 4px; padding: 2px 10px; margin-top: 4px; width: max-content; max-width: 420px; }
+  #minimap { position: absolute; right: 12px; bottom: 62px; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; background: rgba(8, 18, 32, .78); }
+  /* Big centre event banner */
+  #message { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); font-size: 84px; font-weight: bold; letter-spacing: 3px; text-align: center; color: #ffd23f; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 6px 24px rgba(0,0,0,.8); white-space: nowrap; }
+  #subMessage { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); font-size: 24px; font-weight: bold; text-align: center; background: rgba(8,18,32,.78); border-radius: 8px; padding: 4px 18px; }
+  #subMessage:empty { display: none; }
+  /* Menu */
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: linear-gradient(180deg, rgba(10,20,40,.25) 0%, rgba(10,20,40,.82) 78%); pointer-events: auto; text-align: center; overflow-y: auto; padding: 20px 0; }
+  #menu h1 { font-size: 58px; margin: 0; letter-spacing: 3px; text-shadow: 0 4px 18px rgba(0,0,0,.8); }
+  #menu h1 span { color: #ffb703; }
+  #menu h2 { font-weight: normal; font-size: 20px; margin: 6px 0 14px; opacity: .92; }
+  .menuRow { display: flex; gap: 12px; margin: 8px 0; flex-wrap: wrap; justify-content: center; }
+  .pick { border: 2px solid rgba(255,255,255,.4); background: rgba(10,25,45,.78); color: #fff; border-radius: 12px; padding: 10px 14px; cursor: pointer; font-size: 16px; min-width: 170px; text-align: left; }
+  .pick.sel { border-color: #ffb703; box-shadow: 0 0 0 2px rgba(255,183,3,.5); background: rgba(60,40,5,.85); }
+  .pick b { display: block; font-size: 18px; }
+  .pick small { opacity: .85; }
+  .trackShape { display: block; margin: 0 auto 6px; background: rgba(0,0,0,.3); border-radius: 8px; }
+  .stat { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; }
+  .stat span { width: 74px; text-align: right; opacity: .85; letter-spacing: .5px; }
+  .stat .bar { flex: 1; height: 7px; background: rgba(255,255,255,.2); border-radius: 3px; overflow: hidden; }
+  .stat .bar div { height: 100%; background: #ffb703; }
+  #rivalRow { display: flex; gap: 22px; margin: 10px 0 2px; font-size: 15px; flex-wrap: wrap; justify-content: center; }
+  .rival i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  #bestTimes { display: flex; gap: 26px; margin: 8px 0 2px; font-size: 14px; }
+  #bestTimes div { display: flex; flex-direction: column; }
+  #bestTimes span { color: #ffd23f; font-weight: bold; font-size: 16px; }
+  #medalsLine { font-size: 14px; letter-spacing: 1px; color: #ffb703; margin-top: 8px; }
+  #startBtn, #champBtn { margin-top: 16px; font-size: 24px; font-weight: bold; letter-spacing: 2px; padding: 14px 34px; border-radius: 14px; border: none; cursor: pointer; color: #1a1200; background: linear-gradient(180deg, #ffd23f, #ff9f1c); box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #champBtn { background: linear-gradient(180deg, #9fd0ff, #3f6fb5); color: #08131f; margin-left: 12px; }
+  #startBtn:hover, #champBtn:hover { filter: brightness(1.08); }
+  #controls { margin-top: 18px; font-size: 14px; opacity: .9; line-height: 1.7; }
+  /* Results */
+  #results { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: rgba(8, 16, 30, .72); text-align: center; }
+  #results h1 { font-size: 52px; margin: 0; }
+  #results table { margin: 14px 0; font-size: 19px; border-collapse: collapse; background: rgba(8,18,32,.7); border-radius: 12px; overflow: hidden; }
+  #results td { padding: 8px 22px; border-bottom: 1px solid rgba(255,255,255,.15); }
+  #results td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #resultsSub { font-size: 20px; margin-top: 6px; }
+  #standingsTitle { font-size: 18px; letter-spacing: 2px; color: #ffb703; font-weight: bold; margin-top: 6px; }
+  #medalsEarned { font-size: 17px; color: #ffd23f; font-weight: bold; margin-top: 4px; }
+  #againBtn, #nextRaceBtn { font-size: 20px; font-weight: bold; padding: 12px 34px; border-radius: 12px; border: none; cursor: pointer; color: #1a1200; background: linear-gradient(180deg, #ffd23f, #ff9f1c); margin: 6px; }
+  #nextRaceBtn { background: linear-gradient(180deg, #9fd0ff, #3f6fb5); color: #08131f; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Coastline GP: a top-down sunset racing game. Steer with arrow keys or WASD, brake with Space."></canvas>
+<div id="hud" class="hidden">
+  <div id="lapPanel" class="panel">LAP <span id="lapValue">1</span>/3<small id="trackName">Sunset Coast Loop</small><span class="scoreLine">SCORE <b id="scoreValue">0</b> &middot; MEDALS <span id="medalValue">0/12</span></span></div>
+  <div id="posPanel" class="panel"><span id="posValue">4th</span><small id="posGap">LEADING THE RACE</small></div>
+  <div id="speedPanel" class="panel"><span id="speedValue">0</span> <span id="speedUnit">km/h</span><div id="speedBar"><div id="speedFill"></div></div><span id="slipTag">SLIPSTREAM!</span></div>
+  <div id="timePanel" class="panel">TIME <b id="timeValue">0:00.00</b><br>BEST LAP <b id="bestValue">--:--.--</b><br>LAST LAP <b id="lastValue">--:--.--</b></div>
+  <div id="rivalPanel" class="panel">
+    <div class="label">RIVAL GAP</div>
+    <div class="row"><span>AHEAD</span><b id="gapAhead">— CLEAR AIR —</b></div>
+    <div class="row"><span>BEHIND</span><b id="gapBehind">— NOBODY BEHIND —</b></div>
+    <div class="label" style="margin-top:8px">NEXT CORNER</div>
+    <div id="nextCorner">—</div>
+    <div id="cornerDist">—</div>
+    <div class="label" style="margin-top:8px">SECTORS</div>
+    <div id="sectorRow">S1 --:--.-- S2 --:--.-- S3 --:--.--</div>
+    <span id="champBadge">SINGLE RACE</span>
+  </div>
+  <div id="raceLog"></div>
+  <canvas id="minimap" width="190" height="130"></canvas>
+  <div id="message"></div>
+  <div id="subMessage"></div>
+  <div id="bottomStrip">
+    <span class="rule">ONE RULE: BRAKE EARLY, HUG THE INSIDE, MIND THE SAND</span>
+    <span class="controls">W/&uarr; gas &middot; A/D steer &middot; S brake &middot; SPACE handbrake &middot; P pause &middot; R restart &middot; M mute</span>
+    <span class="content">3 TRACKS &middot; 3 CARS &middot; 9 RIVALS &middot; CHAMPIONSHIP &middot; 12 MEDALS</span>
+  </div>
+</div>
+<div id="menu">
+  <h1>COASTLINE <span>GP</span></h1>
+  <h2>Sunset Sprint &mdash; a 3-lap dash around the coast at golden hour</h2>
+  <div class="menuRow" id="trackRow"></div>
+  <div class="menuRow" id="carRow"></div>
+  <div id="rivalRow"></div>
+  <div id="bestTimes"></div>
+  <div id="medalsLine"></div>
+  <div><button id="startBtn">START RACE</button><button id="champBtn">CHAMPIONSHIP — 3 RACES</button></div>
+  <div id="controls">Drive: &uarr;/W accelerate &nbsp;&middot;&nbsp; &larr;/&rarr; or A/D steer &nbsp;&middot;&nbsp; &darr;/S brake &nbsp;&middot;&nbsp; SPACE handbrake &nbsp;&middot;&nbsp; P pause &nbsp;&middot;&nbsp; R restart &nbsp;&middot;&nbsp; M mute &nbsp;&middot;&nbsp; C championship<br>
+  Brake early for the hairpins, hug the inside line, and mind the sand &mdash; off the asphalt you crawl. Tuck in behind a rival for slipstream speed.</div>
+</div>
+<div id="results">
+  <h1 id="resultsTitle">FINISH!</h1>
+  <div id="resultsSub" style="font-size:20px"></div>
+  <table id="resultsTable"></table>
+  <div id="standingsWrap" style="display:none">
+    <div id="standingsTitle">CHAMPIONSHIP STANDINGS</div>
+    <table id="standingsTable"></table>
+  </div>
+  <div id="medalsEarned"></div>
+  <div><button id="againBtn">RACE AGAIN (R)</button><button id="nextRaceBtn" style="display:none">NEXT RACE (N)</button></div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
