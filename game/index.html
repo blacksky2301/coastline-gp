@@ -25,19 +25,16 @@
   #nitroBar { height: 9px; background: rgba(255,255,255,.25); border-radius: 4px; margin-top: 6px; overflow: hidden; }
   #nitroFill { height: 100%; width: 100%; background: linear-gradient(90deg, #3fa7ff, #ff9f1c); }
   #nitroLabel { display: block; margin-top: 4px; font-size: 13px; font-weight: bold; letter-spacing: 1px; }
-  #standPanel { top: 132px; left: 12px; width: 232px; font-size: 14px; line-height: 1.55; }
+  #standPanel { top: 132px; left: 12px; width: 250px; font-size: 14px; line-height: 1.55; }
   #standPanel .row { display: flex; justify-content: space-between; gap: 8px; }
   #standPanel .row b { text-align: right; font-variant-numeric: tabular-nums; }
   #standPanel .row.you { color: #ffd23f; font-weight: bold; }
   #standPanel .row i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 3px 0 2px; vertical-align: -1px; }
-  #packBanner { position: absolute; top: 100px; left: 50%; transform: translateX(-50%); background: #ffd23f; color: #1a1200; font-weight: bold; font-size: 16px; letter-spacing: 1px; padding: 6px 20px; border-radius: 8px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.5); white-space: nowrap; }
-  #lastCorner { font-size: 16px; font-weight: bold; }
-  #cornerStats { font-size: 13px; }
   #slipTag { display: block; margin-top: 5px; font-size: 15px; font-weight: bold; color: #3fa7ff; letter-spacing: 1px; visibility: hidden; }
-  #timePanel { top: 132px; right: 12px; font-size: 16px; text-align: right; line-height: 1.5; }
+  #timePanel { top: 182px; right: 12px; font-size: 16px; text-align: right; line-height: 1.5; }
   #timePanel b { font-size: 17px; }
   /* Right panel: rival gaps, next corner, sectors */
-  #rivalPanel { top: 232px; right: 12px; width: 216px; font-size: 15px; line-height: 1.45; }
+  #rivalPanel { top: 282px; right: 12px; width: 216px; font-size: 15px; line-height: 1.45; }
   #rivalPanel .row { display: flex; justify-content: space-between; gap: 8px; }
   #rivalPanel .row b { text-align: right; }
   #nextCorner { font-size: 19px; font-weight: bold; color: #ffd23f; }
@@ -53,10 +50,10 @@
   /* Race log, bottom-left above the strip */
   #raceLog { position: absolute; left: 12px; bottom: 62px; font-size: 14px; line-height: 1.6; }
   #raceLog div { background: rgba(8, 18, 32, .66); border-left: 3px solid #ffb703; border-radius: 4px; padding: 2px 10px; margin-top: 4px; width: max-content; max-width: 420px; }
-  #minimap { position: absolute; right: 12px; bottom: 62px; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; background: rgba(8, 18, 32, .78); }
+  #minimap { position: absolute; right: 12px; bottom: 62px; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; background: #0a1424; }
   /* Big centre event banner */
-  #message { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); font-size: 84px; font-weight: bold; letter-spacing: 3px; text-align: center; color: #ffd23f; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 6px 24px rgba(0,0,0,.8); white-space: nowrap; }
-  #subMessage { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); font-size: 24px; font-weight: bold; text-align: center; background: rgba(8,18,32,.78); border-radius: 8px; padding: 4px 18px; }
+  #message { position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%); font-size: 84px; font-weight: bold; letter-spacing: 3px; text-align: center; color: #ffd23f; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 6px 24px rgba(0,0,0,.8); white-space: nowrap; }
+  #subMessage { position: absolute; top: 37%; left: 50%; transform: translate(-50%, -50%); font-size: 24px; font-weight: bold; text-align: center; background: rgba(8,18,32,.78); border-radius: 8px; padding: 4px 18px; }
   #subMessage:empty { display: none; }
   /* Menu */
   #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: linear-gradient(180deg, rgba(10,20,40,.25) 0%, rgba(10,20,40,.82) 78%); pointer-events: auto; text-align: center; overflow-y: auto; padding: 20px 0; }
@@ -102,9 +99,8 @@
 <canvas id="game" aria-label="Coastline GP: a top-down sunset racing game. Steer with arrow keys or WASD, brake with Space, boost with Shift."></canvas>
 <div id="hud" class="hidden">
   <div id="lapPanel" class="panel">LAP <span id="lapValue">1</span>/3<small id="trackName">Sunset Coast Loop</small><span class="scoreLine">SCORE <b id="scoreValue">0</b> &middot; MEDALS <span id="medalValue">0/12</span></span></div>
-  <div id="standPanel" class="panel"><div class="label">LIVE STANDINGS</div><div id="standRows"></div><div class="label" style="margin-top:8px">LAST CORNER</div><div id="lastCorner">—</div><div id="cornerStats">CLEAN 0/0 · PASSES 0</div></div>
+  <div id="standPanel" class="panel"><div class="label">LIVE STANDINGS · PTS AT STAKE</div><div id="standRows"></div></div>
   <div id="posPanel" class="panel"><span id="posValue">6th</span><small id="posGap">LEADING THE RACE</small></div>
-  <div id="packBanner">PACK BATTLE — TOP 3 WITHIN 1.0s</div>
   <div id="speedPanel" class="panel"><span id="speedValue">0</span> <span id="speedUnit">km/h</span><div id="speedBar"><div id="speedFill"></div></div><div id="nitroBar"><div id="nitroFill"></div></div><span id="nitroLabel">NITRO — SHIFT</span><span id="slipTag">SLIPSTREAM! +8%</span></div>
   <div id="timePanel" class="panel">TIME <b id="timeValue">0:00.00</b><br>BEST LAP <b id="bestValue">--:--.--</b><br>LAST LAP <b id="lastValue">--:--.--</b></div>
   <div id="rivalPanel" class="panel">
@@ -123,14 +119,14 @@
   <div id="message"></div>
   <div id="subMessage"></div>
   <div id="bottomStrip">
-    <span class="rule">ONE RULE: BRAKE EARLY, HUG THE INSIDE, MIND THE SAND</span>
+    <span class="rule">ONE RULE: DRIFT CHARGES NITRO &middot; SLIPSTREAM +8% &middot; BRAKE EARLY</span>
     <span class="controls">W/&uarr; gas &middot; A/D steer &middot; S brake &middot; SPACE handbrake &middot; SHIFT nitro &middot; P pause &middot; R restart</span>
     <span class="content">3 TRACKS &middot; 3 CARS &middot; 5 RIVALS &middot; NITRO &middot; 12 MEDALS</span>
   </div>
 </div>
 <div id="menu">
   <h1>COASTLINE <span>GP</span></h1>
-  <h2>Sunset Sprint &mdash; a 3-lap dash around the coast at golden hour</h2>
+  <h2>Sunset Sprint &mdash; drift charges NITRO, slipstream pays +8%, brake early for the hairpins</h2>
   <div class="menuRow" id="trackRow"></div>
   <div class="menuRow" id="carRow"></div>
   <div id="rivalRow"></div>

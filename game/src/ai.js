@@ -108,12 +108,18 @@ export function stepRival(car, track, dt, t, gapToPlayer = 0) {
 }
 
 // Race position: laps first, then distance along the track.
-export function racePosition(cars) {
+export function racePosition(cars, track) {
+  // Rank by total race progress, not raw progress: raw progress wraps
+  // at the start line, so at the green light a car still on the grid
+  // (progress ~ track length) would outrank a car that just crossed it
+  // (progress ~ 0). totalProgress (v4 grid fix) is monotonic through
+  // the line, so the order is stable from the green light on.
+  const prog = (c) => (track ? totalProgress(c, track) : (Math.max(0, c.lap - 1) * 1e9 + c.progress));
   const order = [...cars].sort((a, b) => {
     const la = a.finished ? 99 : a.lap, lb = b.finished ? 99 : b.lap;
     if (la !== lb) return lb - la;
     if (a.finished && b.finished) return a.finishTime - b.finishTime;
-    return b.progress - a.progress;
+    return prog(b) - prog(a);
   });
   return order;
 }

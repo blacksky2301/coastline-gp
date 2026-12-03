@@ -3,7 +3,9 @@
 // the starting state so each screenshot shows the game at its best:
 //   ?shot=overtake — cover: mid-race overtake, NITRO firing, live standings
 //   ?shot=go       — race start at the green light, 6-car grid, GO! on screen
-//   ?shot=drift    — hairpin drift in the rain on Cliff Hairpins, lap 3
+//   ?shot=drift    — hairpin drift on Sunset Coast, lap 3 (v4: moved off
+//   the rainy Cliff Hairpins — v3's rain shot came out dark and muddy,
+//   and the rain still runs in real play on Cliff)
 //   ?shot=finish   — final lap: P2 on the leader's bumper, PACK BATTLE, FINAL LAP!
 // An optional &seed= picks the track (1 = Sunset Coast, 2 = Cliff Hairpins,
 // 3 = Lighthouse Loop).
@@ -59,7 +61,7 @@ export function applyShot(game, params) {
     // look-ahead for this shot only puts the car at ~65% height, fully
     // visible, while Juno ahead stays in frame. (Other shots keep the
     // default look-ahead; render.js reads game.shotLook when set.)
-    game.shotLook = 75;
+    game.shotLook = 85;
     game.player.lap = 2;
     game.player.passedMid = true;
     game.player.speed = 380;
@@ -71,8 +73,12 @@ export function applyShot(game, params) {
     game.cars.slice(1).forEach((rival, i) => {
       // Mara just passed (6 samples back), Juno the next car up the road,
       // Kip further back, Rex and Ivy closing in — the whole field within
-      // ~2 s, all on the same lap, no line crossing involved.
-      const ahead = [-6, 10, -18, 14, -28][i];
+      // ~2 s, all on the same lap, no line crossing involved. v4 pulls
+      // the two cars ahead closer in (was +14/+10) so no rival is clipped
+      // by the top edge of the frame the way Rex was in v3's cover — and
+      // close enough (+4/+8 samples) that they sit below the big centre
+      // banner instead of behind it.
+      const ahead = [-6, 4, -14, 8, -20][i];
       resetCarToTrack(rival, game.track, (mid + ahead + game.track.samples.length) % game.track.samples.length, i % 2 ? 22 : -22);
       rival.lap = 2;
       rival.passedMid = true;
@@ -89,7 +95,7 @@ export function applyShot(game, params) {
     game.syncPos();
     game.hud.logEvent('OVERTAKE — Mara passed (+250)');
     game.hud.logEvent('NITRO fired');
-    game.hud.logEvent('PERFECT HAIRPIN 7 (+300)');
+    game.hud.logEvent('PERFECT HAIRPIN 7 -0.05s (+300)');
     game.hud.event('OVERTAKE! +250', 'MARA PASSED · NITRO BOOST · 250 PTS', 60000, true);
   }
 
@@ -97,6 +103,11 @@ export function applyShot(game, params) {
     // Player mid-pack, up to speed, rivals in frame.
     const mid = Math.floor(game.track.samples.length * 0.38);
     resetCarToTrack(game.player, game.track, mid, -14);
+    // Short look-ahead: the autopilot drives for 1.5 s before the shot,
+    // and the default look would let the car drift to a frame edge on
+    // this kink. Near-centre framing keeps the car and its skid marks
+    // clear of the centre banner and the HUD panels.
+    game.shotLook = 20;
     game.player.lap = 2;
     game.player.passedMid = true;
     game.player.speed = shot === 'drift' ? 280 : 360;
@@ -116,8 +127,10 @@ export function applyShot(game, params) {
   }
 
   if (shot === 'drift') {
-    // Lap 3 through the hairpin, mid-drift in the rain: skid marks, dust,
-    // rain streaks, wet road, DRIFT +180.
+    // Lap 3 through the hairpin, mid-drift: skid marks, dust, DRIFT +180.
+    // v4 stages this on Sunset Coast (dry, bright sea light) instead of
+    // the rainy Cliff Hairpins — v3's rain frame was the darkest, least
+    // readable of the four. Rain still runs in real play on Cliff.
     game.player.lap = 3;
     game.player.drifting = true;
     game.player.skid = 1;
@@ -159,7 +172,11 @@ export function applyShot(game, params) {
     const n = game.track.samples.length;
     const mid = Math.floor(n * 0.42);
     resetCarToTrack(game.player, game.track, mid, -14);
-    game.shotLook = 75;
+    // The autopilot drives through the 1.5 s before the screenshot, and
+    // on this stretch the road heads down-screen — a long look-ahead
+    // would push the player up behind the centre banner (v4's first
+    // take). A short look keeps the player near mid-frame, clear of it.
+    game.shotLook = 30;
     game.player.lap = 3;
     game.player.passedMid = true;
     game.player.speed = 380;

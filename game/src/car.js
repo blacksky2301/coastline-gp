@@ -29,7 +29,7 @@ export const CARS = [
   },
 ];
 
-export const PX_TO_KMH = 0.36;
+export const PX_TO_KMH = 0.62;
 
 // Menu stat bars, 0-100, from the same numbers the physics uses.
 export function carStats(def) {

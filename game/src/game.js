@@ -46,9 +46,9 @@ export function makeGame() {
     sectorTimes: [0, 0, 0], bestSectors: [0, 0, 0],
     prevPos: 6, offTrackEver: false, cornerDone: new Set(), bumpAt: 0,
     // Corner grading (v3): entry clock per named corner, last graded corner,
-    // and the clean-corner / pass tallies the HUD's LAST CORNER block shows.
+    // and the clean-corner / pass tallies (v4 logs grades in the race log).
     cornerEntries: new Map(), lastCorner: null, cleanCorners: 0, cornersDone: 0,
-    passes: 0, wasBoosting: false, packBattle: false, lastNitroAt: 0,
+    passes: 0, wasBoosting: false, packBattle: false, packLogged: false, lastNitroAt: 0,
     pendingPass: null, // a gained place, confirmed only once the car behind is 0.25 s back
     hud, champ,
     init() {
@@ -151,8 +151,8 @@ export function makeGame() {
       // a few car lengths of the line instead of sprawling down the track.
       const grid = [...this.cars.slice(1), this.player];
       grid.forEach((car, i) => {
-        const back = (startSample - 3 - i * 4 + this.track.samples.length) % this.track.samples.length;
-        const lateral = i % 2 === 0 ? -26 : 26;
+        const back = (startSample - 3 - i * 5 + this.track.samples.length) % this.track.samples.length;
+        const lateral = i % 2 === 0 ? -28 : 28;
         resetCarToTrack(car, this.track, back, lateral);
       });
       this.player.lapStart = 0;
@@ -166,7 +166,7 @@ export function makeGame() {
     // Position baseline from the real order, so a staged mid-race state
     // does not fire a phantom overtake on its first frame.
     syncPos() {
-      this.prevPos = racePosition(this.cars).indexOf(this.player) + 1;
+      this.prevPos = racePosition(this.cars, this.track).indexOf(this.player) + 1;
     },
     // Corner grading: the clock starts when the player enters a named
     // corner's zone (60 m out) and stops at the apex. Par is the zone's
@@ -228,6 +228,7 @@ export function makeGame() {
       this.pendingPass = null;
       this.wasBoosting = false;
       this.packBattle = false;
+      this.packLogged = false;
       this.lastNitroAt = 0;
       this.prevPos = 6;
       hud.log = [];
@@ -333,7 +334,8 @@ export function makeGame() {
       }
       // Corner grading: entering a named corner's zone starts the clock;
       // the apex grades it against par time and line. PERFECT still pays
-      // +300; GOOD and WIDE just update the LAST CORNER readout.
+      // +300; every grade is logged with its delta against par, so the
+      // race log — not a separate panel — carries the corner story.
       const corner = nextCorner(track, player.sample);
       if (corner) {
         const key = `${player.lap}:${corner.name}`;
@@ -343,8 +345,9 @@ export function makeGame() {
         if (corner.distM < 30 && !this.cornerDone.has(key)) {
           this.cornerDone.add(key);
           const grade = this.gradeCorner(corner, now);
-          if (grade === 'PERFECT') this.juice.notePerfectCorner(corner.name);
-          else hud.logEvent(`LAST CORNER ${corner.name} ${grade} ${this.lastCorner.delta >= 0 ? '+' : ''}${this.lastCorner.delta.toFixed(2)}s`);
+          const delta = `${this.lastCorner.delta >= 0 ? '+' : ''}${this.lastCorner.delta.toFixed(2)}s`;
+          if (grade === 'PERFECT') this.juice.notePerfectCorner(corner.name, delta);
+          else hud.logEvent(`${corner.name} ${grade} ${delta}`);
         }
       }
       const ev = checkLap(player, track, now);
@@ -385,7 +388,7 @@ export function makeGame() {
       // positions that are not real overtakes yet. And a gained place only
       // counts once the car behind is 0.25 s back — side-by-side flicker
       // through a corner is not a pass, however often it flips.
-      const order = racePosition(this.cars);
+      const order = racePosition(this.cars, this.track);
       const pos = order.indexOf(player) + 1;
       if (pos < this.prevPos && this.raceClock > 5000 && !this.pendingPass) {
         this.pendingPass = { pos };
@@ -400,10 +403,17 @@ export function makeGame() {
         }
       }
       this.prevPos = pos;
-      // PACK BATTLE: the top 3 within 1.0 s of each other — the HUD shows it.
+      // PACK BATTLE: the top 3 within 1.0 s of each other. v3 showed it
+      // as a third yellow banner competing with the event text; v4 logs
+      // it once per fight (rising edge) and lets the standings tell it.
       const top3 = order.slice(0, 3);
+      const wasPack = this.packBattle;
       this.packBattle = top3.length === 3 && this.raceClock > 8000 &&
         gapSeconds(top3[2], top3[0], track) <= 1.0;
+      if (this.packBattle && !wasPack && !this.packLogged) {
+        this.packLogged = true;
+        hud.logEvent('PACK BATTLE — TOP 3 WITHIN 1.0s');
+      }
       // Engine + skid audio follow the player.
       audio.setEngine(Math.min(1, Math.abs(player.speed) / player.def.topSpeed), true);
       audio.setSkid(player.skid);
@@ -453,7 +463,7 @@ export function makeGame() {
       audio.setEngine(0, false);
       audio.setSkid(0);
       this.raceClock = this.player.finishTime - this.raceStart;
-      const order = racePosition(this.cars);
+      const order = racePosition(this.cars, this.track);
       const pos = order.indexOf(this.player) + 1;
       this.results = { order, pos };
       this.juice.spawnConfetti(1280);

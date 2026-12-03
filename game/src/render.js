@@ -137,7 +137,7 @@ export function makeRenderer(canvas) {
       // Wet road (rain track): a pale reflective sheen down the asphalt.
       if (track.def.rain) {
         ctx.save();
-        ctx.globalAlpha = 0.12;
+        ctx.globalAlpha = 0.18;
         this.strokePath(s, TRACK_HALF_WIDTH - 14, '#bcd8ff');
         ctx.restore();
       }
@@ -328,11 +328,13 @@ export function makeRenderer(canvas) {
     },
     drawRain(W, H, time) {
       // Diagonal rain streaks, falling fast and wrapping around the frame.
+      // v4: brighter and denser than v3 — v3's rain read as a dull grey
+      // wash over a dark track; the streaks themselves are the signal.
       ctx.save();
-      ctx.strokeStyle = 'rgba(200,220,255,0.35)';
+      ctx.strokeStyle = 'rgba(215,232,255,0.5)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < 120; i++) {
         const x = ((i * 137.5 + time * 60) % (W + 40)) - 20;
         const y = ((i * 89.3 + time * 900) % (H + 40)) - 20;
         ctx.moveTo(x, y);

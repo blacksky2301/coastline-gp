@@ -2,7 +2,7 @@
 [![rank](https://make.fun/badge/best-racing-game-20261202-2000/blacksky2301/coastline-gp/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard)
 [![reward](https://make.fun/badge/best-racing-game-20261202-2000/blacksky2301/coastline-gp/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-# Coastline GP — Sunset Sprint v3
+# Coastline GP — Sunset Sprint v4
 
 A top-down 2D sunset racing game for the Make.Fun "Make the best racing game" bounty.
 
@@ -18,17 +18,24 @@ A top-down 2D sunset racing game for the Make.Fun "Make the best racing game" bo
 - NITRO (SHIFT): +18% top speed while held, paid from a charge that comes back
   from drifting and slipstreaming; rivals fire it too when they trail you on a
   straight. Blue-orange exhaust flame, NITRO! shout, and a NITRO bar in the HUD.
-- Live standings: the whole 6-car field on screen with name, colour and gap to
-  the leader in seconds; a PACK BATTLE banner when the top 3 sit within 1.0 s.
+- Live standings: the whole 6-car field on screen with name, colour, gap to
+  the leader in seconds, and the championship points that position is worth
+  (10/6/4/2/0/0) — points at stake, not just gaps. When the top 3 sit within
+  1.0 s the race log notes PACK BATTLE (v4 dropped v3's third yellow banner —
+  it fought the event text for attention).
 - Every named corner is graded at the apex against par time and line —
-  PERFECT / GOOD / WIDE with a +/- seconds delta — and the HUD keeps the last
-  corner plus the clean-corner and pass tallies for the race.
+  PERFECT / GOOD / WIDE with a +/- seconds delta, logged in the race log with
+  its delta (v4 dropped v3's separate LAST CORNER panel, which sat empty at
+  race start and wrapped to two lines mid-race).
 - 3 laps a race; a championship over all 3 tracks (10/6/4/2 points a race,
   standings, 12 medals, best laps saved in localStorage).
-- Dense HUD: lap + track + score + medals, live standings, huge position and
-  speed readouts, NITRO bar, rival gaps in seconds, next-corner callout with
-  BRAKE! warning, sector times, last-corner grade, race log, slipstream tag,
-  and a bottom strip with the one rule.
+- Dense HUD: lap + track + score + medals, live standings with points at
+  stake, huge position and speed readouts (rescaled so top speed reads
+  ~315 km/h, like the pace it feels), NITRO bar, rival gaps in seconds,
+  next-corner callout with BRAKE! warning, sector times, race log,
+  slipstream tag, and a bottom strip that states the loop in one line:
+  drift charges NITRO, slipstream pays +8%, brake early. The minimap is
+  opaque now — in v3 rival cars bled through its translucent background.
 - Score for what makes a race: overtake +250, drift +10/s, clean sector +150,
   perfect corner +300 — announced as big centre text with a formula line.
   FINAL LAP! banners the last lap; slipstream pays +8% top speed.

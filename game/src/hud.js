@@ -46,7 +46,7 @@ export function makeHud() {
     },
     update(state, now) {
       const player = state.player, track = state.track;
-      const order = racePosition(state.cars);
+      const order = racePosition(state.cars, track);
       const pos = order.indexOf(player) + 1;
       // Top-left: lap, track, score, medals.
       $('lapValue').textContent = Math.min(player.lap, track.laps);
@@ -56,18 +56,18 @@ export function makeHud() {
       $('medalValue').textContent = `${state.champ.medals.length}/12`;
       // LIVE STANDINGS (top-left, under the lap panel): the whole field,
       // every car with its gap to the leader in seconds — LEADER on top,
-      // the player row in gold. The rubber-banding keeps the field within
-      // a second or two, so the board always reads like a real fight.
+      // the player row in gold — plus the championship points that
+      // position is worth, so the board reads as points at stake, not
+      // just gaps. The rubber-banding keeps the field within a second
+      // or two, so the board always reads like a real fight.
+      const CHAMP_PTS = [10, 6, 4, 2, 0, 0];
       const leader = order[0];
       $('standRows').innerHTML = order.map((car, i) => {
         const gap = i === 0 ? 'LEADER' : `+${gapSeconds(car, leader, track).toFixed(1)}s`;
         const cls = car === player ? ' class="you"' : '';
         const name = car === player ? 'YOU' : car.name.toUpperCase();
-        return `<div class="row"${cls}><span>P${i + 1} <i style="background:${car.def.color}"></i>${name}</span><b>${gap}</b></div>`;
+        return `<div class="row"${cls}><span>P${i + 1} <i style="background:${car.def.color}"></i>${name}</span><b>${gap} · ${CHAMP_PTS[i]} PTS</b></div>`;
       }).join('');
-      // PACK BATTLE banner: the top 3 within 1.0 s — a live fight, not a
-      // one-off event, so it is its own element under the position panel.
-      $('packBanner').style.display = state.packBattle ? 'block' : 'none';
       // Top-centre: position, huge, and the gap to the car ahead.
       $('posValue').textContent = ORDINALS[pos - 1] || `${pos}th`;
       const ahead = pos > 1 ? order[pos - 2] : null;
@@ -118,14 +118,10 @@ export function makeHud() {
         const cls = t && best && t <= best ? 'best' : '';
         return `<span class="${cls}">${name} ${t ? formatTime(t) : '--:--.--'}</span>`;
       }).join(' ');
-      // Last corner, graded at the apex: name, grade, delta against par,
-      // and the clean-corner / pass tallies for the race so far.
-      const lc = state.lastCorner;
-      $('lastCorner').textContent = lc
-        ? `${lc.name} — ${lc.grade} ${lc.delta >= 0 ? '+' : ''}${lc.delta.toFixed(2)}s`
-        : '—';
-      $('lastCorner').style.color = lc && lc.grade === 'PERFECT' ? '#37d67a' : lc && lc.grade === 'WIDE' ? '#ff5347' : '#ffd23f';
-      $('cornerStats').textContent = `CLEAN ${state.cleanCorners}/${state.cornersDone} · PASSES ${state.passes}`;
+      // Corner grading now lives in the race log (game.js logs each
+      // graded corner with its delta), so there is no separate panel
+      // for it — the standings panel stays short and the log carries
+      // the same information without a dead "—" block at race start.
       // Slipstream tag: on when tucked behind a rival.
       $('slipTag').textContent = 'SLIPSTREAM! +8%';
       $('slipTag').style.visibility = player.slipstream > 1.0 ? 'visible' : 'hidden';

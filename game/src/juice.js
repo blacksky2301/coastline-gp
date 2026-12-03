@@ -28,11 +28,11 @@ export function makeJuice(callbacks) {
       callbacks.onLog(`CLEAN ${sectorName} (+${SCORE.CLEAN_SECTOR})`);
       callbacks.onScore(this.score);
     },
-    notePerfectCorner(cornerName) {
+    notePerfectCorner(cornerName, delta) {
       this.score += SCORE.PERFECT_CORNER;
       this.perfectCorners += 1;
       callbacks.onEvent(`PERFECT CORNER +${SCORE.PERFECT_CORNER}`, `${cornerName} · ON THE LINE · ${SCORE.PERFECT_CORNER} PTS`);
-      callbacks.onLog(`PERFECT ${cornerName} (+${SCORE.PERFECT_CORNER})`);
+      callbacks.onLog(`PERFECT ${cornerName} ${delta || ''} (+${SCORE.PERFECT_CORNER})`);
       callbacks.onScore(this.score);
     },
     // NITRO: no points, just the shout — the boost itself is the reward.

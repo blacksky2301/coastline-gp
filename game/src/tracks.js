@@ -183,6 +183,17 @@ export function nextCorner(track, idx) {
 }
 
 // Total race progress of a car (laps + distance), for positions and gaps.
+// Grid fix (v4): a lap-1 car that has not reached the halfway checkpoint
+// and sits past it on samples (the starting grid, just behind the line)
+// has progress near the track length, but the lap has not begun — rank it
+// just behind the line (progress minus a lap), not a lap ahead of cars
+// that already crossed it. Without this, the standings invert for the
+// first seconds of every race: cars still on the grid read ~13 s ahead
+// of cars that just crossed the line.
 export function totalProgress(car, track) {
+  const n = track.samples.length;
+  if (car.lap <= 1 && !car.passedMid && car.sample > Math.floor(n / 2)) {
+    return car.progress - track.length;
+  }
   return (Math.max(0, car.lap - 1)) * track.length + car.progress;
 }
